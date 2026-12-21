@@ -7,6 +7,7 @@ from pathlib import Path
 
 from deep_stone_crypt import __version__
 from deep_stone_crypt.lint import has_errors, lint_file
+from deep_stone_crypt.llm import PROVIDER_NAMES, ProviderError, get_provider
 from deep_stone_crypt.pipeline import distill
 from deep_stone_crypt.render import slugify
 
@@ -24,6 +25,12 @@ def build_parser() -> argparse.ArgumentParser:
     distill_cmd.add_argument("-o", "--output", required=True, help="e.g. skills/<name>/SKILL.md")
     distill_cmd.add_argument(
         "--generalize", action="store_true", help="replace project-specific names with placeholders"
+    )
+
+    distill_cmd.add_argument(
+        "--llm",
+        metavar="PROVIDER",
+        help=f"optional polish pass; one of: {', '.join(PROVIDER_NAMES)}",
     )
 
     lint_cmd = sub.add_parser("lint", help="check a SKILL.md")
@@ -45,12 +52,19 @@ def main(argv: Sequence[str] | None = None) -> int:
 def _distill(args: argparse.Namespace) -> int:
     out = Path(args.output)
     name = slugify(out.parent.name, "") or None if out.name == "SKILL.md" else None
-    result = distill(args.session, name=name, generalize=args.generalize)
+    try:
+        provider = get_provider(args.llm) if args.llm else None
+    except ProviderError as exc:
+        print(f"dsc: {exc}", file=sys.stderr)
+        return 2
+    result = distill(args.session, name=name, generalize=args.generalize, provider=provider)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(result.text, encoding="utf-8")
     print(f"read {result.stats.summary()}", file=sys.stderr)
     if result.scrubbed:
         print(f"scrubbed {result.scrubbed}", file=sys.stderr)
+    if result.note:
+        print(result.note, file=sys.stderr)
     print(f"wrote {out}")
     return _lint(out)
 
