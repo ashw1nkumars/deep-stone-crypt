@@ -69,3 +69,9 @@ def test_invalid_utf8_is_replaced_not_fatal(tmp_path):
     path.write_bytes(b'{"type":"user","message":{"content":"caf\xe9"}}\n')
     events, _ = read_transcript(path)
     assert events[0].text.startswith("caf")
+
+
+def test_cwd_is_carried_when_present():
+    events, _ = read_transcript(FIXTURES / "messy.jsonl")
+    assert events[0].cwd == "/work/shop"
+    assert events[1].cwd == ""

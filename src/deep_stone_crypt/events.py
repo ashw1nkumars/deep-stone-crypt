@@ -27,6 +27,7 @@ class Event:
     role: str
     uuid: str = ""
     timestamp: str = ""
+    cwd: str = ""
     text: str = ""
     tool_uses: tuple[ToolUse, ...] = ()
     tool_results: tuple[ToolResult, ...] = ()
