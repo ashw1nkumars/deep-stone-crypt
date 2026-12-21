@@ -3,15 +3,17 @@
 Every turn below is invented. The shape mimics a Claude Code transcript: bookkeeping lines,
 messages with text and tool_use blocks, and tool_result replies, plus a few deliberately
 broken lines. Fake credentials are assembled from pieces so no token-shaped literal exists.
-Run: python tests/fixtures/make_long_session.py
+Usage: python make_long_session.py OUTPUT.jsonl (the test suite does this into a temp dir, so the
+fake token is never stored in the repo).
 """
 
 import json
+import sys
 from pathlib import Path
 
 CWD = "/Users/dev/code/notes-api"
 FAKE_TOKEN = "gh" + "p_" + "Qw3rTy" * 6
-OUT = Path(__file__).with_name("long_session.jsonl")
+OUT = Path(sys.argv[1])
 
 lines: list[str] = []
 counter = {"n": 0}

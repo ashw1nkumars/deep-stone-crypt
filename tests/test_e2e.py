@@ -1,16 +1,27 @@
 """End to end on a synthetic 220-line session with retries, a dead end and a user correction."""
 
+import subprocess
+import sys
 from pathlib import Path
+
+import pytest
 
 from deep_stone_crypt.cli import main
 from deep_stone_crypt.lint import lint_file
 from deep_stone_crypt.pipeline import distill
 
-SESSION = Path(__file__).parent / "fixtures" / "long_session.jsonl"
+GENERATOR = Path(__file__).parent / "fixtures" / "make_long_session.py"
 FAKE_TOKEN = "gh" + "p_" + "Qw3rTy" * 6
 
 
-def test_long_session_distills_into_a_clean_readable_skill(tmp_path):
+@pytest.fixture(scope="module")
+def SESSION(tmp_path_factory):
+    path = tmp_path_factory.mktemp("session") / "long_session.jsonl"
+    subprocess.run([sys.executable, str(GENERATOR), str(path)], check=True, capture_output=True)
+    return path
+
+
+def test_long_session_distills_into_a_clean_readable_skill(tmp_path, SESSION):
     out = tmp_path / "skills" / "add-login-rate-limiting" / "SKILL.md"
     assert main(["distill", str(SESSION), "-o", str(out)]) == 0
     assert lint_file(out) == []
@@ -37,7 +48,7 @@ def test_long_session_distills_into_a_clean_readable_skill(tmp_path):
     assert len(text.splitlines()) < 80
 
 
-def test_trace_counts_for_the_long_session():
+def test_trace_counts_for_the_long_session(SESSION):
     result = distill(SESSION)
     assert result.stats.malformed == 1 and result.stats.sidechain == 1 and result.stats.meta == 1
     assert len(result.trace.steps) == 4
@@ -52,7 +63,7 @@ def test_trace_counts_for_the_long_session():
     ]
 
 
-def test_generalize_hides_project_names(tmp_path):
+def test_generalize_hides_project_names(tmp_path, SESSION):
     out = tmp_path / "x" / "SKILL.md"
     assert main(["distill", str(SESSION), "-o", str(out), "--generalize"]) == 0
     assert "notes-api" not in out.read_text() and "localhost:5000" in out.read_text()

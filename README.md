@@ -85,8 +85,9 @@ uv run ruff check . && uv run ruff format --check .
 uv run pytest
 ```
 
-All fixtures are synthetic. `tests/fixtures/make_long_session.py` regenerates the 220-line
-session used by the end-to-end test. Network providers are tested against a local stub server;
+All fixtures are synthetic. `tests/fixtures/make_long_session.py` writes the 220-line session used by the end-to-end
+test into a temp directory at test time, so the fake credentials in it are assembled at runtime
+and never stored in the repo. Network providers are tested against a local stub server;
 nothing in the test suite calls a real API.
 
 ## Limitations
