@@ -1,0 +1,17 @@
+{"type":"summary","summary":"Fix the flaky login test","leafUuid":"a0"}
+{"type":"file-history-snapshot","messageId":"m0","snapshot":{}}
+{"type":"user","uuid":"u1","parentUuid":null,"timestamp":"2025-03-01T10:00:00Z","sessionId":"s1","cwd":"/work/shop","gitBranch":"main","message":{"role":"user","content":"The login test is flaky. Please fix it."}}
+{"type":"user","uuid":"u1m","isMeta":true,"timestamp":"2025-03-01T10:00:01Z","message":{"role":"user","content":"<system-reminder>caveat</system-reminder>"}}
+this line is not json at all
+{"type":"assistant","uuid":"a1","parentUuid":"u1","timestamp":"2025-03-01T10:00:05Z","message":{"role":"assistant","content":[{"type":"thinking","thinking":"hidden reasoning","signature":"x"},{"type":"text","text":"I will run the test first."},{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"pytest tests/test_login.py -x"}}]}}
+{"type":"user","uuid":"u2","parentUuid":"a1","timestamp":"2025-03-01T10:00:09Z","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"1 failed","is_error":true}]}}
+{"type":"assistant","uuid":"s1","isSidechain":true,"timestamp":"2025-03-01T10:00:10Z","message":{"role":"assistant","content":"subagent chatter"}}
+{"type":"assistant","uuid":"a2","timestamp":"2025-03-01T10:00:12Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"t2","name":"Read","input":{"file_path":"tests/test_login.py"}},{"type":"tool_use","name":"","input":{}},"stray string",{"type":"tool_use","id":"t3","name":"Grep","input":"not a dict"}]}}
+{"type":"user","uuid":"u3","timestamp":"2025-03-01T10:00:13Z","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t2","content":[{"type":"text","text":"line one"},{"type":"text","text":"line two"}]},{"type":"tool_result","tool_use_id":"t3"}]}}
+{"type":"assistant","uuid":"a3","timestamp":"2025-03-01T10:00:20Z"}
+{"type":"assistant","uuid":"a4","message":{"role":"assistant","content":42}}
+{"type":"queue-operation","operation":"enqueue"}
+{"type":42}
+[1, 2, 3]
+{"type":"system","subtype":"info","content":"ignored"}
+{"type":"user","uuid":"u4","timestamp":"2025-03-01T10:01:00Z","message":{"role":"user","content":[{"type":"text","text":"Thanks, looks right."}]}}
