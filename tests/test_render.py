@@ -14,12 +14,13 @@ def sample_trace() -> Trace:
     read = call("Read", file_path="/work/shop/app.py")
     edit = call("Edit", file_path="/work/shop/app.py", old_string="a", new_string="b")
     lint = call("Bash", command="uv run ruff check .")
-    add = call("Bash", command="git add app.py")
+    add = call("Bash", command="uv run python scripts/gen.py")
     return analyze(
         to_events(
             user("Please add a health endpoint to the shop API."),
             say("Reading.", read),
             result(read, "code"),
+            user("No, don't add a new dependency. Use the standard library instead."),
             say("Editing.", edit),
             result(edit, "ok"),
             say("Staging.", add),
@@ -30,7 +31,6 @@ def sample_trace() -> Trace:
             result(good, "4 passed"),
             say("Linting.", lint),
             result(lint, "All checks passed"),
-            user("No, don't add a new dependency. Use the standard library instead."),
         )
     )
 
@@ -59,15 +59,15 @@ def test_render_reads_like_instructions_not_a_log():
         "- `pytest -q` fails (zsh: command not found: pytest). Use `uv run pytest -q` instead."
         in text
     )
-    assert "- Don't add a new dependency. Use the standard library instead." in text
-    assert "Run `uv run pytest -q`." in text
+    assert "- Preference: Don't add a new dependency. Use the standard library instead." in text
+    assert "Run `uv run python scripts/gen.py`." in text
 
 
 def test_failed_commands_are_not_listed_as_steps_and_verification_is_not_duplicated():
     text = render_skill(sample_trace())
     assert "Run `pytest -q`." not in text
     commands_block = text.split("## Commands")[1].split("## Pitfalls")[0]
-    assert "git add app.py" in commands_block
+    assert "uv run python scripts/gen.py" in commands_block
     assert "ruff" not in commands_block
     assert "uv run ruff check ." in text.split("## Verification")[1]
 
