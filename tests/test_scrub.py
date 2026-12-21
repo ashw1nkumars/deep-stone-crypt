@@ -116,3 +116,11 @@ def test_find_secrets_names_what_matched():
     assert find_secrets("clean text") == []
     assert find_secrets(f"token {GH}") == ["github-token"]
     assert "secret-assignment" in find_secrets("DB_PASSWORD=" + "hunter2hunter2")
+
+
+def test_system_paths_keep_only_the_file_name():
+    out = Scrubber(home="").text("/usr/bin/python: No module named x; run /opt/tools/bin/foo --a")
+    assert out == "python: No module named x; run foo --a"
+    assert Scrubber(home="").text("see https://x.dev/usr/bin/a and src/usr/b") == (
+        "see https://x.dev/usr/bin/a and src/usr/b"
+    )
