@@ -2,16 +2,23 @@ from __future__ import annotations
 
 import argparse
 import sys
+import time
 from collections.abc import Sequence
 from pathlib import Path
 
 from deep_stone_crypt import __version__
-from deep_stone_crypt.lint import has_errors, lint_file
+from deep_stone_crypt.lint import has_errors, lint_file, split_frontmatter
 from deep_stone_crypt.listing import DEFAULT_DIR, list_skills
 from deep_stone_crypt.llm import PROVIDER_NAMES, ProviderError, get_provider
 from deep_stone_crypt.pipeline import distill
 from deep_stone_crypt.reader import TranscriptError
 from deep_stone_crypt.render import slugify
+from deep_stone_crypt.sessions import (
+    SessionNotFound,
+    latest_session,
+    project_sessions,
+    sessions_root,
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -23,8 +30,17 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command")
 
     distill_cmd = sub.add_parser("distill", help="turn a session transcript into a SKILL.md")
-    distill_cmd.add_argument("session", help="path to the session .jsonl transcript")
-    distill_cmd.add_argument("-o", "--output", required=True, help="e.g. skills/<name>/SKILL.md")
+    distill_cmd.add_argument("session", nargs="?", help="path to the session .jsonl transcript")
+    distill_cmd.add_argument(
+        "--latest",
+        action="store_true",
+        help="use the newest transcript of the current project (see DSC_SESSIONS_DIR)",
+    )
+    distill_cmd.add_argument(
+        "-o",
+        "--output",
+        help="e.g. skills/<name>/SKILL.md (default with --latest: skills/<derived name>/SKILL.md)",
+    )
     distill_cmd.add_argument(
         "--generalize", action="store_true", help="replace project-specific names with placeholders"
     )
@@ -39,7 +55,13 @@ def build_parser() -> argparse.ArgumentParser:
     lint_cmd.add_argument("file")
 
     list_cmd = sub.add_parser("list", help="list the skills in a directory")
-    list_cmd.add_argument("--dir", default=DEFAULT_DIR, help=f"default: {DEFAULT_DIR}")
+    list_cmd.add_argument(
+        "--dir", help=f"skills folder (default: ./{DEFAULT_DIR} in the current project)"
+    )
+    list_cmd.add_argument(
+        "--sessions", action="store_true", help="list this project's session transcripts instead"
+    )
+    list_cmd.add_argument("--project", help="project directory (default: the current one)")
     return parser
 
 
@@ -51,19 +73,32 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "lint":
         return _lint(args.file)
     if args.command == "list":
-        return _list(args.dir)
+        return _list(args)
     parser.print_help()
     return 0
 
 
 def _distill(args: argparse.Namespace) -> int:
-    out = Path(args.output)
-    if out.is_dir() or args.output.endswith("/"):
+    if bool(args.session) == args.latest:
+        return _fail("give a session file or --latest, not both and not neither", 2)
+    if not args.latest and not args.output:
+        return _fail("-o/--output is required unless --latest is used", 2)
+    session = args.session
+    if args.latest:
+        try:
+            session = str(latest_session(sessions_root(), Path.cwd()).path)
+        except SessionNotFound as exc:
+            return _fail(str(exc), 2)
+        print(f"using {session}", file=sys.stderr)
+    out = Path(args.output) if args.output else None
+    if out and (out.is_dir() or args.output.endswith("/")):
         out = out / "SKILL.md"
-    name = slugify(out.parent.name, "") or None if out.name == "SKILL.md" else None
+    name = None
+    if out and out.name == "SKILL.md":
+        name = slugify(out.parent.name, "") or None
     try:
         provider = get_provider(args.llm) if args.llm else None
-        result = distill(args.session, name=name, generalize=args.generalize, provider=provider)
+        result = distill(session, name=name, generalize=args.generalize, provider=provider)
     except (ProviderError, TranscriptError) as exc:
         return _fail(str(exc), 2)
     print(f"read {result.stats.summary()}", file=sys.stderr)
@@ -71,6 +106,9 @@ def _distill(args: argparse.Namespace) -> int:
         return _fail(
             "no user requests found in the session; is this a Claude Code JSONL transcript?", 1
         )
+    if out is None:
+        fields, _ = split_frontmatter(result.text)
+        out = Path(DEFAULT_DIR) / (fields or {}).get("name", "session-skill") / "SKILL.md"
     try:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(result.text, encoding="utf-8")
@@ -84,7 +122,11 @@ def _distill(args: argparse.Namespace) -> int:
     return _lint(out)
 
 
-def _list(directory: str) -> int:
+def _list(args: argparse.Namespace) -> int:
+    project = Path(args.project) if args.project else Path.cwd()
+    if args.sessions:
+        return _list_sessions(project.resolve())
+    directory = args.dir or str(project / DEFAULT_DIR)
     try:
         skills = list_skills(directory)
     except NotADirectoryError:
@@ -103,6 +145,17 @@ def _list(directory: str) -> int:
         print(f"{mark} {skill.name.ljust(width)}  {summary}")
     if not all(s.valid for s in skills):
         print("! marks skills that fail lint; run `dsc lint <file>` for details", file=sys.stderr)
+    return 0
+
+
+def _list_sessions(project: Path) -> int:
+    sessions = project_sessions(sessions_root(), project)
+    if not sessions:
+        print(f"no session transcripts for {project} under {sessions_root()}")
+        return 0
+    for session in sessions:
+        stamp = time.strftime("%Y-%m-%d %H:%M", time.localtime(session.modified))
+        print(f"{stamp}  {session.size // 1024:>6} KB  {session.path.name}")
     return 0
 
 
