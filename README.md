@@ -2,6 +2,10 @@
 
 Crystallize a finished coding-agent session into a reusable `SKILL.md`.
 
+<p align="center"><img src="docs/identity/reel.svg" alt="deep-stone-crypt identity reel" width="100%"></p>
+
+Identity reel, also as [MP4](docs/identity/reel.mp4).
+
 You spend a session getting a task right: the commands that work in this repo, the first
 attempts that failed, the corrections you had to make. deep-stone-crypt reads the session transcript and
 keeps what mattered as a skill file an agent can load next time. It needs no LLM and no
