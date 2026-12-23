@@ -23,6 +23,8 @@ dsc distill session.jsonl -o skills/add-rate-limit/SKILL.md
 dsc distill session.jsonl -o skills/add-rate-limit/SKILL.md --generalize
 dsc distill session.jsonl -o skills/add-rate-limit/SKILL.md --llm openai-compatible
 dsc lint skills/add-rate-limit/SKILL.md
+dsc distill --latest
+dsc list --sessions
 dsc list --dir skills
 ```
 
@@ -30,6 +32,14 @@ dsc list --dir skills
 name comes from the output directory, because the Agent Skills format requires the two to match.
 Exit codes: 0 success, 1 the result is unusable (lint errors, or no user requests in the
 session), 2 a file or provider problem.
+
+`dsc distill --latest` takes the newest transcript of the current project and writes
+`skills/<derived name>/SKILL.md`, so after a session it is one command. Transcripts are looked
+up in the documented Claude Code layout, `<root>/<working directory with every non-alphanumeric
+character replaced by "-">/<session>.jsonl`. The root is `DSC_SESSIONS_DIR` if set, else
+`$CLAUDE_CONFIG_DIR/projects`, else `~/.claude/projects`. `dsc list` shows the skills in
+`./skills` of the current project; `dsc list --sessions` shows its transcripts, newest first.
+Both accept `--project PATH`.
 
 ### What it extracts
 
