@@ -27,3 +27,40 @@ def test_module_entrypoint_runs():
         check=True,
     )
     assert out.stdout.startswith("dsc ")
+
+
+def _write_session(path):
+    import json
+
+    from builders import call, result, say, user
+
+    edit = call("Edit", file_path="/work/shop/app.py", old_string="a", new_string="b")
+    run = call("Bash", command="uv run pytest -q")
+    lines = [
+        user("Please add a health endpoint."),
+        say("Editing.", edit),
+        result(edit, "ok"),
+        say("Testing.", run),
+        result(run, "2 passed"),
+    ]
+    path.write_text("\n".join(json.dumps(line) for line in lines) + "\n")
+
+
+def test_distill_then_lint_roundtrip(tmp_path, capsys):
+    session = tmp_path / "s.jsonl"
+    _write_session(session)
+    out = tmp_path / "skills" / "health-endpoint" / "SKILL.md"
+    assert main(["distill", str(session), "-o", str(out)]) == 0
+    text = out.read_text()
+    assert text.startswith("---\nname: health-endpoint\n")
+    assert "uv run pytest -q" in text
+    capsys.readouterr()
+    assert main(["lint", str(out)]) == 0
+    assert "ok" in capsys.readouterr().out
+
+
+def test_lint_reports_errors_with_exit_code_1(tmp_path, capsys):
+    bad = tmp_path / "SKILL.md"
+    bad.write_text("no frontmatter here\n")
+    assert main(["lint", str(bad)]) == 1
+    assert "frontmatter missing" in capsys.readouterr().err
