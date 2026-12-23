@@ -1,0 +1,61 @@
+/* Every color, space, radius, size and duration used by the page lives here. */
+:root {
+  --bg: #070b10;
+  --surface: #0c121a;
+  --text: #e3edf5;
+  --muted: #7f8fa3;
+  --faint: #4f5d6e;
+  --hairline: rgb(255 255 255 / 0.08);
+  --hairline-strong: rgb(255 255 255 / 0.16);
+
+  --accent: #a5f3fc;
+  --accent-05: rgb(165 243 252 / 0.05);
+  --accent-08: rgb(165 243 252 / 0.08);
+  --accent-30: rgb(165 243 252 / 0.3);
+  --danger-70: rgb(255 107 107 / 0.7);
+  --danger-08: rgb(255 107 107 / 0.08);
+
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-hero: 52px;
+  --text-hero-mobile: 36px;
+  --leading-tight: 1.1;
+  --leading-body: 1.6;
+  --leading-code: 1.5;
+
+  --tap: 44px;
+  --page-width: 1200px;
+  --demo-height: 640px;
+  --focus-ring: 2px solid var(--accent);
+
+  --dur-fast: 150ms;
+  --dur-panel: 280ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (max-width: 819px) {
+  :root {
+    --demo-height: 560px;
+  }
+}
