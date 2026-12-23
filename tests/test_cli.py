@@ -64,3 +64,21 @@ def test_lint_reports_errors_with_exit_code_1(tmp_path, capsys):
     bad.write_text("no frontmatter here\n")
     assert main(["lint", str(bad)]) == 1
     assert "frontmatter missing" in capsys.readouterr().err
+
+
+def test_distill_with_mock_llm_matches_deterministic_output(tmp_path):
+    session = tmp_path / "s.jsonl"
+    _write_session(session)
+    plain = tmp_path / "plain" / "SKILL.md"
+    mocked = tmp_path / "mock" / "SKILL.md"
+    assert main(["distill", str(session), "-o", str(plain)]) == 0
+    assert main(["distill", str(session), "-o", str(mocked), "--llm", "mock"]) == 0
+    assert plain.read_text().replace("plain", "x") == mocked.read_text().replace("mock", "x")
+
+
+def test_unknown_llm_provider_is_a_clean_error(tmp_path, capsys):
+    session = tmp_path / "s.jsonl"
+    _write_session(session)
+    code = main(["distill", str(session), "-o", str(tmp_path / "o" / "SKILL.md"), "--llm", "nope"])
+    assert code == 2
+    assert "unknown provider" in capsys.readouterr().err
