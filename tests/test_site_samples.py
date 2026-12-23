@@ -34,7 +34,7 @@ def test_samples_hold_no_token_shaped_string(generated):
     assert find_secrets(generated) == []
     for name, pattern in SECRET_PATTERNS:
         assert not pattern.search(generated), name
-    for leaked in ("hunter2hunter2", "/Users/ashwin", "/Users/dev"):
+    for leaked in ("hunter2hunter2", str(Path.home()), "/Users/dev"):
         assert leaked not in generated
     assert not re.search(r"gh[pousr]_[A-Za-z0-9]{20,}", generated)
 
