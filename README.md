@@ -7,6 +7,11 @@ attempts that failed, the corrections you had to make. deep-stone-crypt reads th
 keeps what mattered as a skill file an agent can load next time. It needs no LLM and no
 network; an LLM pass is optional polish.
 
+Site: https://ashw1nkumars.github.io/deep-stone-crypt/ (real output of the tool on synthetic
+sessions; source in `site/`, samples built by `scripts/make_site_samples.py`).
+
+![deep-stone-crypt site](docs/img/site-desktop.png)
+
 ## Install
 
 Python 3.12 or newer, no runtime dependencies.
@@ -94,6 +99,10 @@ uv sync
 uv run ruff check . && uv run ruff format --check .
 uv run pytest
 ```
+
+The site is a Vite app: `cd site && npm ci && npm run typecheck && npm run lint && npm test &&
+npm run build`. After a change to the tool's output, run `uv run python scripts/make_site_samples.py`
+to refresh `site/src/data/samples.json` (a test fails when it is stale).
 
 All fixtures are synthetic. `tests/fixtures/make_long_session.py` writes the 220-line session used by the end-to-end
 test into a temp directory at test time, so the fake credentials in it are assembled at runtime
