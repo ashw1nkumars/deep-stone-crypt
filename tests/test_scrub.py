@@ -72,14 +72,14 @@ def test_ordinary_text_is_untouched():
 
 
 def test_emails_and_home_paths():
-    scrubber = Scrubber(home="/Users/ashwin")
-    out = scrubber.text("mail bob.smith@corp.io about /Users/ashwin/code/x and /home/carol/y")
+    scrubber = Scrubber(home="/Users/dana")
+    out = scrubber.text("mail bob.smith@corp.io about /Users/dana/code/x and /home/carol/y")
     assert out == "mail <email> about ~/code/x and ~/y"
     assert scrubber.summary() == "1 email, 2 path"
 
 
 def test_generalize_replaces_project_names_hosts_and_ips():
-    scrubber = Scrubber(cwd="/work/shop-api", generalize=True, home="/Users/ashwin")
+    scrubber = Scrubber(cwd="/work/shop-api", generalize=True, home="/Users/dana")
     out = scrubber.text(
         "cd /work/shop-api && curl https://staging.shop-api.dev/v1 http://localhost:8000 10.1.2.3"
     )
