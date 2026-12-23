@@ -28,7 +28,9 @@ def test_verification_and_trivial_classification():
     assert not is_verification("git status")
     assert not is_verification("npm install")
     assert is_trivial("ls -la")
-    assert not is_trivial("git commit -m x")
+    assert not is_trivial("make docs")
+    assert is_trivial("git commit -m x")
+    assert is_trivial("git checkout -- a.py")
 
 
 def test_steps_follow_human_turns_and_skip_acknowledgements():
@@ -65,11 +67,58 @@ def test_failed_command_then_changed_command_is_a_dead_end():
     assert trace.commands == ["uv run pytest -q"]
 
 
-def test_exit_code_in_content_counts_as_failure_even_without_error_flag():
-    bad, bad_res = bash("make build", "Exit code 2\nmake: *** no rule to make target")
-    good, good_res = bash("make -C src build", "ok")
-    trace = run(user("Build it."), say("", bad), bad_res, say("", good), good_res)
-    assert [d.worked for d in trace.dead_ends] == ["make -C src build"]
+def test_exit_code_127_in_content_counts_as_failure_even_without_error_flag():
+    bad, bad_res = bash("tsx run.ts", "Exit code 127\nsh: 1: tsx: not found")
+    good, good_res = bash("npx tsx run.ts", "ok")
+    trace = run(user("Run the script."), say("", bad), bad_res, say("", good), good_res)
+    assert [d.worked for d in trace.dead_ends] == ["npx tsx run.ts"]
+
+
+def test_package_manager_swap_is_a_dead_end_via_shared_argument():
+    bad, bad_res = bash("pip install rich", "error: externally-managed-environment", error=True)
+    good, good_res = bash("uv add rich", "Installed rich")
+    trace = run(user("Add rich."), say("", bad), bad_res, say("", good), good_res)
+    assert [(d.failed, d.worked) for d in trace.dead_ends] == [("pip install rich", "uv add rich")]
+
+
+def test_failing_tests_are_iteration_not_a_dead_end():
+    red, red_res = bash(
+        "uv run pytest -q", "Exit code 1\nAssertionError: assert 1 == 2\n1 failed", error=True
+    )
+    green, green_res = bash("uv run pytest -q tests/", "3 passed")
+    trace = run(user("Fix the test."), say("", red), red_res, say("", green), green_res)
+    assert trace.dead_ends == []
+
+
+def test_invocation_error_pairs_with_the_form_that_ran_even_if_tests_failed():
+    bad, bad_res = bash("pytest -q", "Exit code 127\nzsh: command not found: pytest", error=True)
+    ran, ran_res = bash("uv run pytest -q", "Exit code 1\n1 failed", error=True)
+    trace = run(user("Run tests."), say("", bad), bad_res, say("", ran), ran_res)
+    assert [(d.failed, d.worked) for d in trace.dead_ends] == [("pytest -q", "uv run pytest -q")]
+
+
+def test_work_before_a_correction_is_abandoned_but_reads_and_reedited_files_stay():
+    read = call("Read", file_path="/work/shop/app.py")
+    first = call("Edit", file_path="/work/shop/app.py", old_string="a", new_string="b")
+    other = call("Write", file_path="/work/shop/extensions.py", content="x")
+    again = call("Edit", file_path="/work/shop/app.py", old_string="b", new_string="c")
+    install, install_res = bash("uv add flask-limiter", "Installed")
+    trace = run(
+        user("Add rate limiting."),
+        say("", read), result(read, "code"),
+        say("", install), install_res,
+        say("", first), result(first, "ok"),
+        say("", other), result(other, "ok"),
+        user("No, don't add flask-limiter. Write a small in-memory limiter instead."),
+        say("", again), result(again, "ok"),
+    )  # fmt: skip
+    step = trace.steps[0]
+    assert [a.detail for a in step.abandoned] == ["uv add flask-limiter", "extensions.py"]
+    assert trace.files == ["app.py"]
+    assert trace.commands == []
+    assert trace.preferences == [
+        "Don't add flask-limiter. Write a small in-memory limiter instead."
+    ]
 
 
 def test_identical_retry_is_not_a_dead_end():
@@ -114,10 +163,10 @@ def test_corrections_become_preferences_and_stay_in_the_step():
 
 def test_files_commands_and_paths_are_relative_to_cwd():
     edit = call("Write", file_path="/work/shop/src/a.py", content="x")
-    use, res = bash("cd /work/shop && git add /work/shop/src/a.py", "")
+    use, res = bash("cd /work/shop && make gen /work/shop/src/a.py", "")
     trace = run(user("Create a.py"), say("", edit), result(edit, "ok"), say("", use), res)
     assert trace.files == ["src/a.py"]
-    assert trace.commands == ["cd . && git add src/a.py"]
+    assert trace.commands == ["cd . && make gen src/a.py"]
     assert trace.cwd == "/work/shop"
 
 

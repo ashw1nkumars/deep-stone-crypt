@@ -12,6 +12,7 @@ class Action:
     detail: str
     ok: bool = True
     error: str = ""
+    invocation: bool = False  # the call itself was wrong, not the code it ran
 
 
 @dataclass
@@ -29,6 +30,7 @@ class Step:
     intent: str
     actions: list[Action] = field(default_factory=list)
     corrections: list[str] = field(default_factory=list)
+    abandoned: list[Action] = field(default_factory=list)
     outcome: str = ""
 
     def of_kind(self, kind: str, *, ok_only: bool = True) -> list[str]:

@@ -82,3 +82,50 @@ def test_unknown_llm_provider_is_a_clean_error(tmp_path, capsys):
     code = main(["distill", str(session), "-o", str(tmp_path / "o" / "SKILL.md"), "--llm", "nope"])
     assert code == 2
     assert "unknown provider" in capsys.readouterr().err
+
+
+def test_list_shows_valid_and_invalid_skills(tmp_path, capsys):
+    session = tmp_path / "s.jsonl"
+    _write_session(session)
+    main(["distill", str(session), "-o", str(tmp_path / "skills" / "health-endpoint" / "SKILL.md")])
+    broken = tmp_path / "skills" / "broken"
+    broken.mkdir()
+    (broken / "SKILL.md").write_text("no frontmatter\n")
+    capsys.readouterr()
+    assert main(["list", "--dir", str(tmp_path / "skills")]) == 0
+    captured = capsys.readouterr()
+    lines = captured.out.splitlines()
+    assert lines[0].startswith("! broken")
+    assert lines[1].startswith("  health-endpoint")
+    assert "fail lint" in captured.err
+
+
+def test_list_empty_and_missing_directory(tmp_path, capsys):
+    assert main(["list", "--dir", str(tmp_path)]) == 0
+    assert "no skills found" in capsys.readouterr().out
+    assert main(["list", "--dir", str(tmp_path / "nope")]) == 2
+    assert "use --dir" in capsys.readouterr().err
+
+
+def test_distill_missing_session_is_a_clean_error(tmp_path, capsys):
+    assert main(["distill", str(tmp_path / "nope.jsonl"), "-o", str(tmp_path / "o")]) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("dsc: cannot read") and "Traceback" not in err
+
+
+def test_distill_session_without_user_requests_writes_nothing(tmp_path, capsys):
+    session = tmp_path / "s.jsonl"
+    session.write_text('{"type":"summary"}\nnot json\n')
+    out = tmp_path / "out" / "SKILL.md"
+    assert main(["distill", str(session), "-o", str(out)]) == 1
+    assert "no user requests found" in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_output_directory_gets_a_skill_md(tmp_path):
+    session = tmp_path / "s.jsonl"
+    _write_session(session)
+    target = tmp_path / "health-endpoint"
+    target.mkdir()
+    assert main(["distill", str(session), "-o", str(target)]) == 0
+    assert (target / "SKILL.md").read_text().startswith("---\nname: health-endpoint\n")

@@ -45,6 +45,10 @@ _FLAG = re.compile(
 )
 _EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\b")
 _HOME = re.compile(r"(?:/Users|/home)/[^/\s\"'`:]+|[A-Za-z]:\\Users\\[^\\\s\"'`]+")
+_SYSTEM_PATH = re.compile(
+    r"(?<![\w.~<$/-])/(?:usr|opt|var|etc|tmp|private|Volumes|Library|System|bin|sbin)"
+    r"(?:/[\w.@+-]+)*/([\w.@+-]+)"
+)
 _URL = re.compile(r"https?://[^\s\"'`<>)]+")
 _IPV4 = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0", "example.com"}
@@ -106,7 +110,8 @@ class Scrubber:
     def _paths(self, value: str) -> str:
         if self.home:
             value = self._literal(self.home, "~", value, "path")
-        return self._sub(_HOME, "~", value, "path")
+        value = self._sub(_HOME, "~", value, "path")
+        return self._sub(_SYSTEM_PATH, r"\1", value, "path")
 
     def _generalize(self, value: str) -> str:
         value = _URL.sub(self._url, value)
