@@ -93,6 +93,7 @@ def _to_event(role: str, obj: dict[str, Any]) -> Event | None:
         role=role,
         uuid=_str(obj.get("uuid")),
         timestamp=_str(obj.get("timestamp")),
+        cwd=_str(obj.get("cwd")),
         text="\n".join(t for t in texts if t),
         tool_uses=tuple(uses),
         tool_results=tuple(results),
