@@ -2,9 +2,9 @@
 
 Crystallize a finished coding-agent session into a reusable `SKILL.md`.
 
-<p align="center"><img src="docs/identity/reel.svg" alt="deep-stone-crypt identity reel" width="100%"></p>
+<p align="center"><img src="docs/identity/v2/reel.svg" alt="deep-stone-crypt identity reel" width="100%"></p>
 
-Identity reel, also as [MP4](docs/identity/reel.mp4).
+Identity reel, also as [MP4](docs/identity/v2/reel.mp4). The first cut is kept in [docs/identity](docs/identity).
 
 You spend a session getting a task right: the commands that work in this repo, the first
 attempts that failed, the corrections you had to make. deep-stone-crypt reads the session transcript and
